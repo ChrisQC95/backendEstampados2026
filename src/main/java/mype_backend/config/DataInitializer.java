@@ -58,6 +58,10 @@ public class DataInitializer implements CommandLineRunner {
                                         "INSERT INTO roles (codigo, nombre, descripcion, activo) VALUES ('LECTURA', 'Solo lectura', 'Acceso limitado de consulta', true) ON CONFLICT (codigo) DO NOTHING");
                         jdbcTemplate.execute(
                                         "INSERT INTO roles (codigo, nombre, descripcion, activo) VALUES ('USUARIO', 'Usuario', 'Usuario estándar del sistema', true) ON CONFLICT (codigo) DO NOTHING");
+                        jdbcTemplate.execute(
+                                        "INSERT INTO roles (codigo, nombre, descripcion, activo) VALUES ('TRANSPORTISTA', 'Transportista', 'Acceso exclusivo al portal móvil de entregas', true) ON CONFLICT (codigo) DO NOTHING");
+                        jdbcTemplate.execute(
+                                        "UPDATE roles SET activo = true WHERE codigo = 'TRANSPORTISTA'");
 
                         // Asegurar el catálogo de motivos de traslado
                         try {

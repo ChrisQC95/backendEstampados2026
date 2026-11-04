@@ -16,6 +16,21 @@ import java.util.Optional;
 public interface PedidoTiendaRepository extends JpaRepository<PedidoTienda, Long> {
     Optional<PedidoTienda> findByCodigo(String codigo);
     Optional<PedidoTienda> findByCodigoAndUsuarioId(String codigo, Long usuarioId);
+    boolean existsByCodigoConformidad(String codigoConformidad);
+
+    @Query("""
+            SELECT DISTINCT p FROM PedidoTienda p
+            LEFT JOIN FETCH p.items
+            LEFT JOIN FETCH p.pago
+            WHERE p.estadoEntrega IN ('PENDIENTE_DESPACHO', 'INCIDENCIA', 'REPROGRAMADO', 'DATOS_INCOMPLETOS')
+              AND p.despachoActualId IS NULL
+              AND p.ventaId IS NOT NULL
+              AND UPPER(COALESCE(p.estadoFacturacion, '')) IN ('TERMINADO', 'FACTURADO')
+              AND p.pago.estado = 'APROBADO'
+              AND p.usuarioId IN (SELECT u.id FROM Usuario u WHERE u.rol.codigo = 'CLIENTE_TIENDA')
+            ORDER BY p.fechaCreacion ASC
+            """)
+    List<PedidoTienda> findCandidatosDespacho();
 
     @Query("""
             SELECT DISTINCT p FROM PedidoTienda p

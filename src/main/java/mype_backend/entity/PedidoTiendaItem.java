@@ -64,6 +64,9 @@ public class PedidoTiendaItem {
     @Column(length = 30)
     private String talla;
 
+    @Column(name = "peso_unitario_kg_snapshot", precision = 10, scale = 3)
+    private BigDecimal pesoUnitarioKgSnapshot;
+
     @Column(name = "precio_producto", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioProducto;
 

@@ -2,6 +2,7 @@ package mype_backend.service;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.AuthErrorCode;
 import com.google.firebase.auth.UserRecord;
 import mype_backend.dto.RolResponseDTO;
 import mype_backend.dto.UsuarioCreateRequest;
@@ -47,6 +48,17 @@ public class UsuarioService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<UsuarioResponseDTO> listarTransportistas(Jwt jwt) {
+        Usuario actor = obtenerUsuarioAutenticado(jwt);
+        Integer roleId = actor.getRol() == null ? null : actor.getRol().getId();
+        if (roleId == null || roleId < 1 || roleId > 6) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el personal interno puede vincular cuentas de transportista.");
+        }
+        return usuarioRepository.findByRol_CodigoAndActivoTrueOrderByNombreAsc("TRANSPORTISTA")
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -261,7 +273,38 @@ public class UsuarioService {
                     "Firebase Admin no está inicializado. Configura credenciales del servidor para crear usuarios.",
                     e);
         } catch (FirebaseAuthException e) {
+            if (e.getAuthErrorCode() == AuthErrorCode.EMAIL_ALREADY_EXISTS) {
+                return recuperarCuentaFirebaseExistente(email, nombre);
+            }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo crear el usuario en Firebase.", e);
+        }
+    }
+
+    /**
+     * Recupera el caso de una cuenta borrada de public.usuarios pero aún presente
+     * en Firebase Authentication. Reutiliza su UID y genera un enlace de acceso,
+     * evitando crear credenciales o identidades duplicadas.
+     */
+    private FirebaseCreateResult recuperarCuentaFirebaseExistente(String email, String nombre) {
+        try {
+            UserRecord firebaseUser = FirebaseAuth.getInstance().getUserByEmail(email);
+            usuarioRepository.findByFirebaseUid(firebaseUser.getUid()).ifPresent(usuario -> {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "La cuenta de Firebase ya está vinculada al usuario " + usuario.getId()
+                                + " en el sistema; edita ese registro en lugar de crear otro.");
+            });
+
+            UserRecord.UpdateRequest update = new UserRecord.UpdateRequest(firebaseUser.getUid())
+                    .setDisplayName(normalizarNombre(nombre, email))
+                    .setDisabled(false);
+            UserRecord reactivado = FirebaseAuth.getInstance().updateUser(update);
+            String passwordResetLink = FirebaseAuth.getInstance().generatePasswordResetLink(email);
+            return new FirebaseCreateResult(reactivado.getUid(), passwordResetLink);
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (FirebaseAuthException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Firebase encontró una cuenta con ese correo, pero no se pudo recuperar. Revisa Firebase Authentication.", e);
         }
     }
 

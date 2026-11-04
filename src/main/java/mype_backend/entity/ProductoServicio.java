@@ -48,4 +48,7 @@ public class ProductoServicio {
 
     @Column(name = "stock_minimo", precision = 10, scale = 2)
     private BigDecimal stockMinimo;
+
+    @Column(name = "peso_unitario_kg", precision = 10, scale = 3)
+    private BigDecimal pesoUnitarioKg;
 }

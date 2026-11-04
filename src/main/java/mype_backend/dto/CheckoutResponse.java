@@ -10,5 +10,6 @@ public record CheckoutResponse(
         BigDecimal subtotal,
         BigDecimal costoEnvio,
         BigDecimal total,
-        String moneda) {
+        String moneda,
+        String codigoConformidad) {
 }

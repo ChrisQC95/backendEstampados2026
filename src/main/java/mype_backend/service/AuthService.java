@@ -4,6 +4,8 @@ import mype_backend.entity.Rol;
 import mype_backend.entity.Usuario;
 import mype_backend.repository.RolRepository;
 import mype_backend.repository.UsuarioRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthService {
 
     private static final String ROL_CLIENTE_TIENDA = "CLIENTE_TIENDA";
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
@@ -42,20 +45,33 @@ public class AuthService {
     @Transactional
     public Usuario sincronizarClienteTiendaAutenticado(Jwt jwt, String nombreFallback) {
         DatosToken datosToken = resolverDatosToken(jwt, nombreFallback);
+        log.info("Validando sesión de tienda para firebaseUidSuffix={}", sufijoUid(datosToken.uid()));
         Rol rolClienteTienda = rolRepository.findByCodigo(ROL_CLIENTE_TIENDA)
                 .filter(rol -> Boolean.TRUE.equals(rol.getActivo()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El rol de cliente tienda no está configurado."));
 
-        return usuarioRepository.findByFirebaseUid(datosToken.uid())
-                .map(usuario -> validarClienteTienda(usuario, datosToken))
+        var usuarioExistente = usuarioRepository.findByFirebaseUid(datosToken.uid());
+        if (usuarioExistente.isEmpty()) {
+            log.info("No existe fila de usuario para firebaseUidSuffix={}; se creará como CLIENTE_TIENDA.", sufijoUid(datosToken.uid()));
+        }
+        Usuario usuario = usuarioExistente
+                .map(usuarioEncontrado -> validarClienteTienda(usuarioEncontrado, datosToken))
                 .orElseGet(() -> crearClienteTienda(datosToken, rolClienteTienda));
+        log.info("Acceso de tienda sincronizado para usuarioId={}, rolId={}, rolCodigo={}",
+                usuario.getId(), usuario.getRol() == null ? null : usuario.getRol().getId(),
+                usuario.getRol() == null ? null : usuario.getRol().getCodigo());
+        return usuario;
     }
 
     private Usuario validarClienteTienda(Usuario usuario, DatosToken datosToken) {
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            log.warn("Acceso de tienda denegado: usuarioId={} está inactivo.", usuario.getId());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario inactivo.");
         }
         if (usuario.getRol() == null || !ROL_CLIENTE_TIENDA.equals(usuario.getRol().getCodigo())) {
+            log.warn("Acceso de tienda denegado: usuarioId={}, activo={}, rolId={}, rolCodigo={}",
+                    usuario.getId(), usuario.getActivo(), usuario.getRol() == null ? null : usuario.getRol().getId(),
+                    usuario.getRol() == null ? null : usuario.getRol().getCodigo());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Esta cuenta no pertenece al acceso de tienda.");
         }
 
@@ -94,6 +110,10 @@ public class AuthService {
         }
 
         return new DatosToken(uid, email, nombre);
+    }
+
+    private String sufijoUid(String uid) {
+        return uid == null || uid.length() <= 6 ? "******" : uid.substring(uid.length() - 6);
     }
 
     private String resolverNombre(Jwt jwt, String nombreFallback, String email) {

@@ -3,6 +3,8 @@ package mype_backend.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "vehiculos")
 @Data
@@ -26,6 +28,9 @@ public class Vehiculo {
 
     @Column(length = 50)
     private String modelo;
+
+    @Column(name = "capacidad_carga_kg", precision = 10, scale = 2)
+    private BigDecimal capacidadCargaKg;
 
     @Column(nullable = false)
     private Boolean activo = true;

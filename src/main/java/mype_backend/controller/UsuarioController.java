@@ -43,16 +43,24 @@ public class UsuarioController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes consultar otro usuario.");
         }
 
-        usuarioService.obtenerUsuarioAutenticado(jwt);
         return usuarioRepository.findByFirebaseUid(uid)
-                .map(usuarioService::toResponse)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .map(usuario -> {
+                    if (!Boolean.TRUE.equals(usuario.getActivo())) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario inactivo.");
+                    }
+                    return ResponseEntity.ok(usuarioService.toResponse(usuario));
+                })
+                .orElseGet(() -> ResponseEntity.<UsuarioResponseDTO>notFound().build());
     }
 
     @GetMapping("/admin")
     public List<UsuarioResponseDTO> listarUsuarios(@AuthenticationPrincipal Jwt jwt) {
         return usuarioService.listarUsuarios(jwt);
+    }
+
+    @GetMapping("/transportistas")
+    public List<UsuarioResponseDTO> listarTransportistas(@AuthenticationPrincipal Jwt jwt) {
+        return usuarioService.listarTransportistas(jwt);
     }
 
     @PostMapping("/admin")

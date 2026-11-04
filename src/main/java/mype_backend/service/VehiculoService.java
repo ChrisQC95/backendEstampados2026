@@ -4,6 +4,9 @@ import mype_backend.entity.Vehiculo;
 import mype_backend.repository.VehiculoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -21,6 +24,9 @@ public class VehiculoService {
 
     public Vehiculo guardar(Vehiculo vehiculo) {
         vehiculo.setUsuarioId(empresaCompartidaService.getUsuarioEmpresaId());
+        if (vehiculo.getCapacidadCargaKg() != null && vehiculo.getCapacidadCargaKg().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La capacidad de carga debe ser mayor que cero.");
+        }
         return vehiculoRepository.save(vehiculo);
     }
 

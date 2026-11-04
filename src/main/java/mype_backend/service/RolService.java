@@ -11,6 +11,7 @@ import java.util.List;
 public class RolService {
 
     private static final String ROL_CLIENTE_TIENDA = "CLIENTE_TIENDA";
+    private static final String ROL_TRANSPORTISTA = "TRANSPORTISTA";
 
     private final RolRepository rolRepository;
 
@@ -26,7 +27,8 @@ public class RolService {
 
     public List<RolResponseDTO> listarRolesSistemaPublicos() {
         return rolesActivos().stream()
-                .filter(rol -> !ROL_CLIENTE_TIENDA.equals(rol.getCodigo()))
+                .filter(rol -> !ROL_CLIENTE_TIENDA.equals(rol.getCodigo())
+                        && !ROL_TRANSPORTISTA.equals(rol.getCodigo()))
                 .map(this::toResponse)
                 .toList();
     }

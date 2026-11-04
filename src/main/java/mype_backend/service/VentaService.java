@@ -25,8 +25,10 @@ import mype_backend.repository.UbigeoRepository;
 import mype_backend.repository.TiendaProductoRepository;
 import mype_backend.service.TiendaEnvioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -58,6 +60,10 @@ public class VentaService {
     public Venta registrarVenta(VentaRequestDTO dto) {
         Long usuarioEmpresaId = empresaCompartidaService.getUsuarioEmpresaId();
         List<PedidoTienda> pedidosTienda = resolverPedidosTienda(dto);
+        if (!pedidosTienda.isEmpty() && dto.getGuiaRemision() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Los pedidos ecommerce se asignan a vehículo y conductor desde Logística después de facturarse. No envíes una guía de remisión en esta venta.");
+        }
         Long socioNegocioId = resolverSocioNegocioId(dto, usuarioEmpresaId, pedidosTienda);
         validarDatosPedidos(dto, pedidosTienda);
         Set<Long> productosConStockReservado = new java.util.HashSet<>();
@@ -154,6 +160,8 @@ public class VentaService {
             for (PedidoTienda pedido : pedidosTienda) {
                 pedido.setEstadoFacturacion("TERMINADO");
                 pedido.setVentaId(ventaGuardada.getId());
+                pedido.setEstadoEntrega(pedido.getLatitudEntrega() != null && pedido.getLongitudEntrega() != null
+                        ? "PENDIENTE_DESPACHO" : "DATOS_INCOMPLETOS");
             }
             pedidoTiendaRepository.saveAll(pedidosTienda);
         }

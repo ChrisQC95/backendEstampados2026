@@ -40,18 +40,21 @@ public class CheckoutService {
     private final ProductoServicioRepository productoServicioRepository;
     private final PedidoTiendaRepository pedidoTiendaRepository;
     private final TiendaEnvioService tiendaEnvioService;
+    private final CodigoConformidadService codigoConformidadService;
 
     public CheckoutService(
             UsuarioRepository usuarioRepository,
             TiendaProductoRepository tiendaProductoRepository,
             ProductoServicioRepository productoServicioRepository,
             PedidoTiendaRepository pedidoTiendaRepository,
-            TiendaEnvioService tiendaEnvioService) {
+            TiendaEnvioService tiendaEnvioService,
+            CodigoConformidadService codigoConformidadService) {
         this.usuarioRepository = usuarioRepository;
         this.tiendaProductoRepository = tiendaProductoRepository;
         this.productoServicioRepository = productoServicioRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
         this.tiendaEnvioService = tiendaEnvioService;
+        this.codigoConformidadService = codigoConformidadService;
     }
 
     @Transactional
@@ -100,6 +103,11 @@ public class CheckoutService {
                 .direccionEntrega(request.delivery().address().trim())
                 .ubigeoEntrega(request.delivery().ubigeo())
                 .referenciaEntrega(blankToNull(request.delivery().reference()))
+                .telefonoCliente(blankToNull(request.delivery().phone()))
+                .latitudEntrega(request.delivery().latitude())
+                .longitudEntrega(request.delivery().longitude())
+                .estadoEntrega("PENDIENTE_FACTURACION")
+                .codigoConformidad(codigoConformidadService.generar())
                 .tipoComprobanteFacturacion(request.billingDetails().invoiceType())
                 .tipoDocumentoFacturacion(request.billingDetails().documentType())
                 .numeroDocumentoFacturacion(request.billingDetails().documentNumber().trim())
@@ -175,6 +183,7 @@ public class CheckoutService {
                     .cantidad(requestedItem.quantity())
                     .colorSeleccionado(blankToNull(requestedItem.color()))
                     .talla(talla)
+                    .pesoUnitarioKgSnapshot(product.getPesoUnitarioKg())
                     .precioProducto(productPrice)
                     .precioEstampado(servicePrice)
                     .precioUnitarioTotal(unitPrice)
@@ -260,7 +269,7 @@ public class CheckoutService {
     private CheckoutResponse toResponse(PedidoTienda pedido) {
         String paymentStatus = pedido.getPago() == null ? "PENDIENTE" : pedido.getPago().getEstado();
         return new CheckoutResponse(pedido.getId(), pedido.getCodigo(), pedido.getEstado(), paymentStatus,
-                pedido.getSubtotal(), pedido.getCostoEnvio(), pedido.getTotal(), "PEN");
+                pedido.getSubtotal(), pedido.getCostoEnvio(), pedido.getTotal(), "PEN", pedido.getCodigoConformidad());
     }
 
     private static BigDecimal money(BigDecimal value) {

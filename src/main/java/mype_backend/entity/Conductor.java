@@ -18,6 +18,17 @@ public class Conductor {
     @Column(name = "usuario_id", nullable = false)
     private Long usuarioId;
 
+    @Column(name = "transportista_usuario_id", unique = true)
+    private Long transportistaUsuarioId;
+
+    @Column(name = "entregas_realizadas", nullable = false)
+    @Builder.Default
+    private Long entregasRealizadas = 0L;
+
+    @Column(name = "satisfaccion", nullable = false, precision = 3, scale = 2)
+    @Builder.Default
+    private java.math.BigDecimal satisfaccion = java.math.BigDecimal.ZERO;
+
     @Column(name = "tipo_documento", nullable = false, length = 2)
     private String tipoDocumento;
 

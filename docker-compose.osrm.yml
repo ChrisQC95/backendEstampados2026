@@ -1,0 +1,9 @@
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.10.0-debian
+    command: ["osrm-routed", "--algorithm", "mld", "--ip", "0.0.0.0", "/data/peru-latest.osrm"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./osrm-data:/data:ro
+    restart: unless-stopped

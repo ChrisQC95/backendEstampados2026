@@ -71,6 +71,27 @@ public class PedidoTienda {
     @Column(name = "referencia_entrega", length = 255)
     private String referenciaEntrega;
 
+    @Column(name = "latitud_entrega", precision = 9, scale = 6)
+    private BigDecimal latitudEntrega;
+
+    @Column(name = "longitud_entrega", precision = 9, scale = 6)
+    private BigDecimal longitudEntrega;
+
+    @Column(name = "estado_entrega", nullable = false, length = 32)
+    @Builder.Default
+    private String estadoEntrega = "PENDIENTE_FACTURACION";
+
+    @Column(name = "despacho_actual_id")
+    private Long despachoActualId;
+
+    @Column(name = "codigo_conformidad", unique = true, length = 12)
+    private String codigoConformidad;
+
+    @OneToOne(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private PedidoEntregaCalificacion calificacionEntrega;
+
     @Column(name = "tipo_comprobante_facturacion", length = 10)
     private String tipoComprobanteFacturacion;
 
