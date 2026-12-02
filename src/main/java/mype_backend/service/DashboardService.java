@@ -1,10 +1,14 @@
 package mype_backend.service;
 
 import mype_backend.dto.DashboardDTO;
+import mype_backend.dto.DesempenoEntregasDTO;
+import mype_backend.dto.EntregasPorPeriodoDTO;
 import mype_backend.dto.GraficoVentaDTO;
+import mype_backend.dto.IncidenciasPorPeriodoDTO;
 import mype_backend.dto.PedidosTiendaPorEstadoDTO;
 import mype_backend.dto.ProductosTiendaMasSolicitadosDTO;
 import mype_backend.dto.ReportePedidosTiendaDTO;
+import mype_backend.dto.SatisfaccionPorPeriodoDTO;
 import mype_backend.dto.VentaRecienteDTO;
 import mype_backend.dto.VentasPorComprobanteDTO;
 import mype_backend.dto.VentasPorProductoDTO;
@@ -15,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
@@ -40,6 +45,8 @@ public class DashboardService {
     private EmpresaCompartidaService empresaCompartidaService;
     @Autowired
     private PedidoTiendaRepository pedidoTiendaRepository;
+    @Autowired
+    private DespachoRutaPedidoRepository despachoRutaPedidoRepository;
 
     // ─────────────────────────────────────────────────────────────────────────
     // HELPER: determina si una venta debe ser IGNORADA por completo en los
@@ -264,6 +271,59 @@ public class DashboardService {
                 pedidoTiendaRepository.resumirProductosMasSolicitados();
 
         return new ReportePedidosTiendaDTO(pedidosPorEstado, productosMasSolicitados);
+    }
+
+    /** Reporte consolidado del desempeño de entregas para la empresa activa. */
+    public DesempenoEntregasDTO getDesempenoEntregas(Long usuarioId) {
+        Long usuarioEmpresaId = empresaCompartidaService.getUsuarioEmpresaId();
+        List<EntregasPorPeriodoDTO> entregasPorPeriodo = despachoRutaPedidoRepository.resumirEntregasPorPeriodo(usuarioEmpresaId).stream()
+                .map(row -> new EntregasPorPeriodoDTO((String) row[0], ((Number) row[1]).longValue()))
+                .toList();
+        List<SatisfaccionPorPeriodoDTO> satisfaccionPorPeriodo = despachoRutaPedidoRepository.resumirSatisfaccionPorPeriodo(usuarioEmpresaId).stream()
+                .map(row -> new SatisfaccionPorPeriodoDTO(
+                        (String) row[0],
+                        ((Number) row[1]).longValue(),
+                        ((Number) row[2]).longValue()))
+                .toList();
+        List<IncidenciasPorPeriodoDTO> excepcionesPorPeriodo = despachoRutaPedidoRepository.resumirExcepcionesPorPeriodo(usuarioEmpresaId).stream()
+                .map(row -> new IncidenciasPorPeriodoDTO(
+                        (String) row[0],
+                        ((Number) row[1]).longValue(),
+                        ((Number) row[2]).longValue()))
+                .toList();
+
+        Object[] resumenExcepciones = despachoRutaPedidoRepository.resumirPedidosConExcepciones(usuarioEmpresaId).get(0);
+        long pedidosAsignados = ((Number) resumenExcepciones[0]).longValue();
+        long pedidosConIncidencia = ((Number) resumenExcepciones[1]).longValue();
+        long pedidosReprogramados = ((Number) resumenExcepciones[2]).longValue();
+        long entregasCompletadas = entregasPorPeriodo.stream()
+                .mapToLong(EntregasPorPeriodoDTO::cantidadEntregas).sum();
+        long cantidadCalificaciones = satisfaccionPorPeriodo.stream()
+                .mapToLong(SatisfaccionPorPeriodoDTO::cantidadCalificaciones).sum();
+        long puntuacionTotal = satisfaccionPorPeriodo.stream()
+                .mapToLong(SatisfaccionPorPeriodoDTO::puntuacionTotal).sum();
+        BigDecimal satisfaccionPromedio = cantidadCalificaciones == 0 ? null
+                : BigDecimal.valueOf(puntuacionTotal).divide(BigDecimal.valueOf(cantidadCalificaciones), 2, RoundingMode.HALF_UP);
+
+        return new DesempenoEntregasDTO(
+                pedidosAsignados,
+                entregasCompletadas,
+                cantidadCalificaciones,
+                satisfaccionPromedio,
+                porcentaje(cantidadCalificaciones, entregasCompletadas),
+                pedidosConIncidencia,
+                porcentaje(pedidosConIncidencia, pedidosAsignados),
+                pedidosReprogramados,
+                porcentaje(pedidosReprogramados, pedidosAsignados),
+                entregasPorPeriodo,
+                satisfaccionPorPeriodo,
+                excepcionesPorPeriodo);
+    }
+
+    private BigDecimal porcentaje(long cantidad, long total) {
+        return total == 0 ? null
+                : BigDecimal.valueOf(cantidad).multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
     }
 }
 

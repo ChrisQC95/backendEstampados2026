@@ -87,6 +87,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/tienda/pedidos/mis").hasAuthority("ROLE_CLIENTE_TIENDA")
                         .requestMatchers(HttpMethod.POST, "/api/tienda/pedidos/*/cancelar").hasAuthority("ROLE_CLIENTE_TIENDA")
                         .requestMatchers(HttpMethod.POST, "/api/tienda/pedidos/*/calificacion").hasAuthority("ROLE_CLIENTE_TIENDA")
+                        // Customers need read-only SUNAT geography catalogs to select a delivery ubigeo.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/catalogos-sunat/departamentos",
+                                "/api/catalogos-sunat/provincias",
+                                "/api/catalogos-sunat/distritos",
+                                "/api/catalogos-sunat/ubigeos/**")
+                                .hasAnyAuthority("ROLE_CLIENTE_TIENDA", "ROLE_ADMIN", "ROLE_CONTABILIDAD",
+                                        "ROLE_VENTAS", "ROLE_MARKETING", "ROLE_LECTURA", "ROLE_USUARIO")
                         .requestMatchers(HttpMethod.POST, "/api/storage/upload")
                                 .hasAnyAuthority("ROLE_ADMIN", "ROLE_CONTABILIDAD", "ROLE_VENTAS", "ROLE_MARKETING", "ROLE_LECTURA", "ROLE_USUARIO", "ROLE_CLIENTE_TIENDA")
 

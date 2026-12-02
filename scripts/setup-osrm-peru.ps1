@@ -8,7 +8,18 @@ $pbfPath = Join-Path $dataDirectory 'peru-latest.osm.pbf'
 $image = 'ghcr.io/project-osrm/osrm-backend:v26.10.0-debian'
 $composeFile = Join-Path $backendDirectory 'docker-compose.osrm.yml'
 
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+$dockerCommand = Get-Command docker -ErrorAction SilentlyContinue
+if (-not $dockerCommand) {
+    # Docker Desktop per-user installs place the CLI here, which may not be on
+    # PATH in an already-open PowerShell session.
+    $perUserDocker = Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin'
+    if (Test-Path (Join-Path $perUserDocker 'docker.exe')) {
+        $env:PATH = "$perUserDocker;$env:PATH"
+        $dockerCommand = Get-Command docker -ErrorAction SilentlyContinue
+    }
+}
+
+if (-not $dockerCommand) {
     throw 'Docker CLI no está instalado. Instala e inicia Docker Desktop y vuelve a ejecutar este script.'
 }
 

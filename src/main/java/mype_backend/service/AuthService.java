@@ -82,7 +82,7 @@ public class AuthService {
 
     private Usuario crearClienteTienda(DatosToken datosToken, Rol rolClienteTienda) {
         usuarioRepository.findByEmailIgnoreCase(datosToken.email())
-                .ifPresent(usuario -> {
+                .ifPresent(usuarioDuplicado -> {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "Este correo ya está vinculado a otra cuenta.");
                 });
 

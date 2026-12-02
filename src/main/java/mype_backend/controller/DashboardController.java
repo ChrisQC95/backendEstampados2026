@@ -1,6 +1,7 @@
 package mype_backend.controller;
 
 import mype_backend.dto.DashboardDTO;
+import mype_backend.dto.DesempenoEntregasDTO;
 import mype_backend.dto.ReportePedidosTiendaDTO;
 import mype_backend.dto.VentasPorComprobanteDTO;
 import mype_backend.dto.VentasPorProductoDTO;
@@ -36,6 +37,11 @@ public class DashboardController {
     @GetMapping("/reportes/pedidos-tienda")
     public ReportePedidosTiendaDTO getReportePedidosTienda(@RequestParam Long usuarioId) {
         return dashboardService.getReportePedidosTienda(usuarioId);
+    }
+
+    @GetMapping("/reportes/desempeno-entregas")
+    public DesempenoEntregasDTO getDesempenoEntregas(@RequestParam Long usuarioId) {
+        return dashboardService.getDesempenoEntregas(usuarioId);
     }
 }
 
